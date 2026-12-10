@@ -1,0 +1,41 @@
+name: APK derle
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Projeyi aç
+        run: unzip -o Tercuman.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Hazırla ve derle
+        working-directory: japonya_tercuman
+        run: |
+          bash kurulum.sh
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk ../Tercuman.apk
+
+      - name: Yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Tercüman 1.0.${{ github.run_number }}
+          make_latest: true
+          files: Tercuman.apk
