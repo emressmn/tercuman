@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Tercüman</title>
+<meta name="description" content="Türkçe ve 17 dil arasında sesli, anlık çeviri.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tercüman">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0B0F1A">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="icon" type="image/png" href="ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root {
+  --zemin:#0B0F1A; --kart:#151B2B; --kart2:#1C2438; --cizgi:#26304A;
+  --metin:#F4F6FB; --soluk:#8A93AB; --vurgu:#E8C27A; --vurguUstu:#0B0F1A;
+  --golge:rgba(0,0,0,.4);
+  --g1:#120D16; --g3:#160B0D;
+  --tr:#E30A17; --diger:#4F5BD5;
+  --olcek:1;
+}
+:root[data-tema="acik"] {
+  --zemin:#F3F1EC; --kart:#FFFFFF; --kart2:#F8F6F1; --cizgi:#E4DFD4;
+  --metin:#161A24; --soluk:#6B7285; --vurgu:#A8761F; --vurguUstu:#FFFFFF;
+  --golge:rgba(0,0,0,.1); --g1:#F8EFEF; --g3:#F8EEEE;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-tema="sistem"] {
+    --zemin:#F3F1EC; --kart:#FFFFFF; --kart2:#F8F6F1; --cizgi:#E4DFD4;
+    --metin:#161A24; --soluk:#6B7285; --vurgu:#A8761F; --vurguUstu:#FFFFFF;
+    --golge:rgba(0,0,0,.1); --g1:#F8EFEF; --g3:#F8EEEE;
+  }
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { margin:0; height:100%; background:var(--zemin); color:var(--metin);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  overscroll-behavior:none; }
+body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; padding:0; }
+
+#uygulama { height:100dvh; display:flex; flex-direction:column; gap:8px;
+  padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);
+  background:linear-gradient(var(--g1), var(--zemin) 50%, var(--g3)); }
+
+.yari { flex:1; min-height:0; position:relative; overflow:hidden; border-radius:28px;
+  background:var(--kart); border:1px solid var(--cizgi); box-shadow:0 6px 18px var(--golge);
+  display:flex; flex-direction:column; padding:16px 20px; transition:border-color .25s, box-shadow .25s; }
+.yari.ust { transform:rotate(180deg); }
+.yari.dinliyor { border:2px solid var(--renk); box-shadow:0 0 28px color-mix(in srgb, var(--renk) 40%, transparent); }
+.yari.okunuyor { border:2px solid color-mix(in srgb, var(--vurgu) 60%, transparent); }
+.filigran { position:absolute; right:-40px; top:-30px; width:210px; height:140px; opacity:.07; pointer-events:none;
+  -webkit-mask-image:radial-gradient(ellipse at 65% 40%, #000 20%, transparent 70%); mask-image:radial-gradient(ellipse at 65% 40%, #000 20%, transparent 70%); }
+.filigran svg.bayrak { width:100%; height:100%; box-shadow:none; border-radius:0; }
+.baslik { display:flex; align-items:center; gap:8px; position:relative; }
+.dil-sec { display:flex; align-items:center; gap:12px; min-width:0; flex:1; text-align:left; }
+.dil-sec svg.bayrak { width:36px; height:24px; flex:none; }
+.dil-ad { font-weight:700; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dil-alt { font-size:10px; letter-spacing:2px; color:var(--soluk); }
+.ok { color:var(--soluk); flex:none; }
+.rozet { display:flex; align-items:center; gap:6px; padding:5px 10px; border-radius:20px; font-size:12px;
+  font-weight:600; color:var(--soluk); background:color-mix(in srgb, var(--rozet, var(--soluk)) 10%, transparent); white-space:nowrap; }
+.rozet::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--rozet, var(--soluk)); }
+.rozet.aktif { color:var(--metin); background:color-mix(in srgb, var(--rozet) 18%, transparent); }
+.metin { flex:1; min-height:0; overflow-y:auto; display:flex; align-items:center; justify-content:center;
+  text-align:center; padding:12px 0; position:relative; touch-action:none; }
+.metin p { margin:0; line-height:1.35; font-size:calc(29px * var(--olcek)); }
+.metin p.uzun { font-size:calc(22px * var(--olcek)); }
+.metin p.ipucu { font-size:calc(17px * var(--olcek)); color:var(--soluk); }
+.metin p.orijinal { color:color-mix(in srgb, var(--metin) 75%, transparent); }
+.metin p.ceviri { font-weight:600; }
+.alt { display:flex; align-items:center; justify-content:center; gap:16px; position:relative; }
+.tekrar { width:52px; height:52px; display:flex; align-items:center; justify-content:center; color:var(--soluk); visibility:hidden; }
+.tekrar.var { visibility:visible; }
+.mik-alan { width:108px; height:108px; display:flex; align-items:center; justify-content:center; position:relative; touch-action:none; }
+.mik { width:72px; height:72px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, var(--kart2), var(--kart)); border:1.5px solid color-mix(in srgb, var(--renk) 60%, transparent);
+  box-shadow:0 4px 12px var(--golge); color:var(--renk); position:relative; z-index:1; transition:transform .15s; }
+.yari.dinliyor .mik { background:linear-gradient(135deg, var(--renk), color-mix(in srgb, var(--renk) 65%, black));
+  color:#fff; border-color:rgba(255,255,255,.25); transform:scale(1.06); }
+.dalga { position:absolute; inset:18px; border-radius:50%; background:var(--renk); opacity:0; }
+.yari.dinliyor .dalga { animation:nabiz 1.4s infinite ease-out; }
+.yari.dinliyor .dalga.d2 { animation-delay:.7s; }
+@keyframes nabiz { 0%{ transform:scale(1); opacity:.35 } 100%{ transform:scale(1.5); opacity:0 } }
+.bosluk { width:52px; }
+
+.orta { display:flex; gap:6px; align-items:center; }
+.mod { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:11px 10px; border-radius:999px;
+  background:var(--kart2); border:1px solid var(--cizgi); color:var(--soluk); font-size:13px; font-weight:500; white-space:nowrap; }
+.mod.acik { background:color-mix(in srgb, var(--vurgu) 16%, transparent); border:1.4px solid color-mix(in srgb, var(--vurgu) 70%, transparent);
+  color:var(--metin); font-weight:700; }
+.mod.acik svg { color:var(--vurgu); }
+.yuvarlak { width:42px; height:42px; flex:none; border-radius:50%; background:var(--kart2); border:1px solid var(--cizgi);
+  display:flex; align-items:center; justify-content:center; color:var(--metin); }
+.uyari { text-align:center; color:var(--vurgu); font-size:12px; margin-top:-2px; }
+.uyari:empty { display:none; }
+
+/* Pencereler */
+.perde { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; z-index:10; }
+.perde.acik { display:block; }
+.sayfa { position:fixed; left:0; right:0; bottom:0; max-height:88dvh; overflow-y:auto; background:var(--zemin);
+  border-radius:24px 24px 0 0; padding:8px 16px calc(env(safe-area-inset-bottom) + 24px); z-index:11;
+  transform:translateY(105%); transition:transform .28s ease; user-select:text; -webkit-user-select:text; }
+.sayfa.acik { transform:none; }
+.tutamac { width:40px; height:5px; border-radius:3px; background:var(--cizgi); margin:4px auto 12px; }
+.sayfa h2 { margin:0 4px 4px; font-size:20px; }
+.bolum-baslik { color:var(--vurgu); font-size:12px; font-weight:700; letter-spacing:1.6px; margin:22px 4px 10px; text-transform:uppercase; }
+.bolum { background:var(--kart); border:1px solid var(--cizgi); border-radius:20px; overflow:hidden; }
+.satir { display:flex; align-items:center; gap:14px; padding:14px 16px; width:100%; text-align:left; }
+.satir + .satir { border-top:1px solid var(--cizgi); }
+.satir .ana { flex:1; min-width:0; }
+.satir .b { font-size:16px; font-weight:500; }
+.satir .a { font-size:13px; color:var(--soluk); margin-top:2px; }
+.satir svg.bayrak { width:30px; height:20px; flex:none; border-radius:3px; }
+.deger { color:var(--vurgu); background:color-mix(in srgb, var(--vurgu) 14%, transparent); padding:3px 10px; border-radius:20px; font-size:13px; font-weight:700; }
+input[type=range] { width:100%; accent-color:var(--vurgu); margin-top:8px; }
+.anahtar { width:50px; height:30px; border-radius:15px; background:var(--cizgi); position:relative; flex:none; transition:background .2s; }
+.anahtar::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:left .2s; }
+.anahtar.acik { background:var(--vurgu); }
+.anahtar.acik::after { left:23px; }
+.secim { display:flex; gap:6px; margin-top:10px; }
+.secim button { flex:1; padding:9px; border-radius:12px; border:1px solid var(--cizgi); background:var(--kart2); font-size:14px; }
+.secim button.acik { border-color:var(--vurgu); background:color-mix(in srgb, var(--vurgu) 16%, transparent); font-weight:700; }
+input[type=email] { width:100%; margin-top:10px; padding:11px 12px; border-radius:12px; border:1px solid var(--cizgi);
+  background:var(--kart2); color:var(--metin); font-size:16px; }
+.dil-liste .satir.secili .b { font-weight:700; }
+.tik { color:var(--vurgu); }
+.hakkinda { text-align:center; padding:28px 20px 24px; }
+.hakkinda .ad { color:var(--vurgu); font-size:22px; font-weight:800; margin:4px 0; }
+.hakkinda small { color:var(--soluk); }
+.logo { display:flex; align-items:center; justify-content:center; gap:12px; }
+.logo svg.bayrak { width:51px; height:34px; border-radius:6px; }
+.kapat { position:sticky; top:0; float:right; width:36px; height:36px; border-radius:50%; background:var(--kart2); display:flex; align-items:center; justify-content:center; }
+
+.bildirim { position:fixed; left:16px; right:16px; bottom:calc(env(safe-area-inset-bottom) + 20px); background:#2B3244; color:#fff;
+  padding:12px 16px; border-radius:14px; font-size:14px; z-index:20; opacity:0; transform:translateY(10px); transition:.25s; pointer-events:none; }
+.bildirim.goster { opacity:1; transform:none; }
+.giris { position:fixed; inset:0; z-index:30; background:var(--zemin); display:flex; flex-direction:column; align-items:center;
+  justify-content:center; text-align:center; padding:32px; gap:14px; }
+.giris h1 { margin:8px 0 0; font-size:28px; }
+.giris p { color:var(--soluk); margin:0; max-width:340px; line-height:1.45; }
+.giris .basla { margin-top:16px; background:var(--vurgu); color:var(--vurguUstu); font-weight:700; padding:14px 28px; border-radius:999px; font-size:17px; }
+svg.bayrak { display:block; border-radius:4px; box-shadow:0 0 0 .6px rgba(0,0,0,.15); }
+</style>
+</head>
+<body>
+
+<div class="giris" id="giris">
+  <div class="logo" id="girisLogo"></div>
+  <h1>Tercüman</h1>
+  <p id="girisAlt">Türkçe ⇄ 日本語</p>
+  <p id="girisNot">Başlamak için dokunun. Mikrofon izni istenince <b>İzin Ver</b> deyin.</p>
+  <button class="basla" id="basla">Başla</button>
+  <p style="font-size:12px;margin-top:24px">Emre Şişman</p>
+</div>
+
+<div id="uygulama">
+  <section class="yari ust" id="yariUst"></section>
+  <div>
+    <div class="orta">
+      <button class="mod" id="modBasili"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72a1.12 1.12 0 0 0-1.05 1.89l4.01 4.01c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z"/></svg>Basılı tut</button>
+      <button class="mod" id="modOto"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M7.4 11 3 15l4.4 4v-3H15v-2H7.4v-3zM21 9l-4.4-4v3H9v2h7.6v3L21 9z"/></svg>Otomatik</button>
+      <button class="yuvarlak" id="durdur" aria-label="Durdur"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+      <button class="yuvarlak" id="ayarlarAc" aria-label="Ayarlar"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    </div>
+  </div>
+  <div class="uyari" id="uyari"></div>
+  <section class="yari alt-yari" id="yariAlt"></section>
+</div>
+
+<div class="perde" id="perde"></div>
+<div class="sayfa" id="sayfaAyarlar"></div>
+<div class="sayfa" id="sayfaDiller"></div>
+<div class="bildirim" id="bildirim"></div>
+
+<script>
+"use strict";
+// ============================================================ Diller
+const DILLER = {
+  tr:{ad:'Türkçe',tr:'Türkçe',alt:'TURKISH',bcp:'tr-TR',mm:'tr',ipucu:'Mikrofona dokunun ve konuşun',basili:'Konuşurken mikrofona basılı tutun',dinliyor:'Dinliyorum…',ceviriyor:'Çevriliyor…',okunuyor:'Seslendiriliyor…',hazir:'Hazır'},
+  ja:{ad:'日本語',tr:'Japonca',alt:'JAPANESE',bcp:'ja-JP',mm:'ja',ipucu:'マイクをタップして話してください',basili:'話している間、マイクを押し続けてください',dinliyor:'聞いています…',ceviriyor:'翻訳中…',okunuyor:'読み上げ中…',hazir:'準備完了'},
+  en:{ad:'English',tr:'İngilizce',alt:'ENGLISH',bcp:'en-US',mm:'en',ipucu:'Tap the microphone and speak',basili:'Hold the microphone while you speak',dinliyor:'Listening…',ceviriyor:'Translating…',okunuyor:'Speaking…',hazir:'Ready'},
+  zh:{ad:'中文',tr:'Çince',alt:'CHINESE',bcp:'zh-CN',mm:'zh-CN',ipucu:'点击麦克风开始说话',basili:'说话时请按住麦克风',dinliyor:'正在聆听…',ceviriyor:'正在翻译…',okunuyor:'正在朗读…',hazir:'就绪'},
+  ko:{ad:'한국어',tr:'Korece',alt:'KOREAN',bcp:'ko-KR',mm:'ko',ipucu:'마이크를 누르고 말씀하세요',basili:'말하는 동안 마이크를 길게 누르세요',dinliyor:'듣고 있어요…',ceviriyor:'번역 중…',okunuyor:'읽는 중…',hazir:'준비됨'},
+  de:{ad:'Deutsch',tr:'Almanca',alt:'GERMAN',bcp:'de-DE',mm:'de',ipucu:'Tippen Sie auf das Mikrofon und sprechen Sie',basili:'Halten Sie das Mikrofon gedrückt, während Sie sprechen',dinliyor:'Ich höre zu…',ceviriyor:'Wird übersetzt…',okunuyor:'Wird vorgelesen…',hazir:'Bereit'},
+  fr:{ad:'Français',tr:'Fransızca',alt:'FRENCH',bcp:'fr-FR',mm:'fr',ipucu:'Touchez le micro et parlez',basili:'Maintenez le micro appuyé pendant que vous parlez',dinliyor:'J’écoute…',ceviriyor:'Traduction…',okunuyor:'Lecture…',hazir:'Prêt'},
+  es:{ad:'Español',tr:'İspanyolca',alt:'SPANISH',bcp:'es-ES',mm:'es',ipucu:'Toque el micrófono y hable',basili:'Mantenga pulsado el micrófono mientras habla',dinliyor:'Escuchando…',ceviriyor:'Traduciendo…',okunuyor:'Leyendo…',hazir:'Listo'},
+  it:{ad:'Italiano',tr:'İtalyanca',alt:'ITALIAN',bcp:'it-IT',mm:'it',ipucu:'Tocchi il microfono e parli',basili:'Tenga premuto il microfono mentre parla',dinliyor:'Ascolto…',ceviriyor:'Traduzione…',okunuyor:'Lettura…',hazir:'Pronto'},
+  nl:{ad:'Nederlands',tr:'Felemenkçe',alt:'DUTCH',bcp:'nl-NL',mm:'nl',ipucu:'Tik op de microfoon en spreek',basili:'Houd de microfoon ingedrukt terwijl u spreekt',dinliyor:'Ik luister…',ceviriyor:'Vertalen…',okunuyor:'Voorlezen…',hazir:'Klaar'},
+  pt:{ad:'Português',tr:'Portekizce',alt:'PORTUGUESE',bcp:'pt-PT',mm:'pt-PT',ipucu:'Toque no microfone e fale',basili:'Mantenha o microfone premido enquanto fala',dinliyor:'A ouvir…',ceviriyor:'A traduzir…',okunuyor:'A ler…',hazir:'Pronto'},
+  ru:{ad:'Русский',tr:'Rusça',alt:'RUSSIAN',bcp:'ru-RU',mm:'ru',ipucu:'Нажмите на микрофон и говорите',basili:'Удерживайте микрофон, пока говорите',dinliyor:'Слушаю…',ceviriyor:'Перевожу…',okunuyor:'Читаю…',hazir:'Готово'},
+  uk:{ad:'Українська',tr:'Ukraynaca',alt:'UKRAINIAN',bcp:'uk-UA',mm:'uk',ipucu:'Торкніться мікрофона й говоріть',basili:'Утримуйте мікрофон, поки говорите',dinliyor:'Слухаю…',ceviriyor:'Перекладаю…',okunuyor:'Читаю…',hazir:'Готово'},
+  pl:{ad:'Polski',tr:'Lehçe',alt:'POLISH',bcp:'pl-PL',mm:'pl',ipucu:'Dotknij mikrofonu i mów',basili:'Przytrzymaj mikrofon, gdy mówisz',dinliyor:'Słucham…',ceviriyor:'Tłumaczę…',okunuyor:'Czytam…',hazir:'Gotowe'},
+  ro:{ad:'Română',tr:'Rumence',alt:'ROMANIAN',bcp:'ro-RO',mm:'ro',ipucu:'Atingeți microfonul și vorbiți',basili:'Țineți apăsat microfonul în timp ce vorbiți',dinliyor:'Ascult…',ceviriyor:'Se traduce…',okunuyor:'Se citește…',hazir:'Gata'},
+  bg:{ad:'Български',tr:'Bulgarca',alt:'BULGARIAN',bcp:'bg-BG',mm:'bg',ipucu:'Докоснете микрофона и говорете',basili:'Задръжте микрофона, докато говорите',dinliyor:'Слушам…',ceviriyor:'Превеждам…',okunuyor:'Чета…',hazir:'Готово'},
+  el:{ad:'Ελληνικά',tr:'Yunanca',alt:'GREEK',bcp:'el-GR',mm:'el',ipucu:'Πατήστε το μικρόφωνο και μιλήστε',basili:'Κρατήστε πατημένο το μικρόφωνο όσο μιλάτε',dinliyor:'Ακούω…',ceviriyor:'Μετάφραση…',okunuyor:'Ανάγνωση…',hazir:'Έτοιμο'},
+  sv:{ad:'Svenska',tr:'İsveççe',alt:'SWEDISH',bcp:'sv-SE',mm:'sv',ipucu:'Tryck på mikrofonen och prata',basili:'Håll in mikrofonen medan du pratar',dinliyor:'Lyssnar…',ceviriyor:'Översätter…',okunuyor:'Läser upp…',hazir:'Klar'},
+};
+const HEDEFLER = Object.keys(DILLER).filter(k => k !== 'tr');
+
+// ============================================================ Bayraklar (SVG, 30x20)
+function yildiz(cx, cy, r, aci) {
+  let n = '';
+  for (let i = 0; i < 10; i++) {
+    const a = aci + i * Math.PI / 5, yr = i % 2 ? r * 0.382 : r;
+    n += (i ? 'L' : 'M') + (cx + Math.cos(a) * yr).toFixed(2) + ' ' + (cy + Math.sin(a) * yr).toFixed(2);
+  }
+  return n + 'Z';
+}
+const yatay = r => r.map((c, i) => `<rect y="${(20 / r.length) * i}" width="30" height="${20 / r.length + 0.05}" fill="${c}"/>`).join('');
+const dikey = r => r.map((c, i) => `<rect x="${(30 / r.length) * i}" width="${30 / r.length + 0.05}" height="20" fill="${c}"/>`).join('');
+function koreCizgiler() {
+  let s = '';
+  for (const [dx, dy] of [[-30, -20], [30, 20], [30, -20], [-30, 20]]) {
+    const a = Math.atan2(dy, dx), m = 8.75;
+    const x = 15 + Math.cos(a) * m, y = 10 + Math.sin(a) * m, d = a * 180 / Math.PI + 90;
+    for (const k of [-1, 0, 1]) s += `<rect x="${x - 2.5}" y="${y + k * 1.25 - 0.4}" width="5" height="0.8" fill="#000" transform="rotate(${d} ${x} ${y})"/>`;
+  }
+  return s;
+}
+const BAYRAK = {
+  tr: () => `<rect width="30" height="20" fill="#E30A17"/><circle cx="10" cy="10" r="5" fill="#fff"/><circle cx="11.25" cy="10" r="4" fill="#E30A17"/><path d="${yildiz(16.4, 10, 2.5, Math.PI)}" fill="#fff"/>`,
+  ja: () => `<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#BC002D"/>`,
+  en: () => `<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.33"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><rect x="11.67" width="6.67" height="20" fill="#fff"/><rect y="8" width="30" height="4" fill="#C8102E"/><rect x="13" width="4" height="20" fill="#C8102E"/>`,
+  zh: () => `<rect width="30" height="20" fill="#EE1C25"/><path d="${yildiz(5, 5, 3, -Math.PI / 2)}" fill="#FF0"/>` + [[10, 2], [12, 4], [12, 7], [10, 9]].map(([x, y]) => `<path d="${yildiz(x, y, 1, -Math.PI / 2)}" fill="#FF0"/>`).join(''),
+  ko: () => `<rect width="30" height="20" fill="#fff"/><g transform="rotate(33.69 15 10)"><circle cx="15" cy="10" r="5" fill="#0047A0"/><path d="M10 10A5 5 0 0 1 20 10Z" fill="#CD2E3A"/><circle cx="12.5" cy="10" r="2.5" fill="#CD2E3A"/><circle cx="17.5" cy="10" r="2.5" fill="#0047A0"/></g>` + koreCizgiler(),
+  de: () => yatay(['#000', '#DD0000', '#FFCE00']),
+  fr: () => dikey(['#002654', '#fff', '#CE1126']),
+  es: () => `<rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/>`,
+  it: () => dikey(['#009246', '#fff', '#CE2B37']),
+  nl: () => yatay(['#AE1C28', '#fff', '#21468B']),
+  pt: () => `<rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="4" fill="none" stroke="#FFE900" stroke-width="1"/><rect x="10.4" y="8.1" width="3.2" height="3.8" fill="#DA291C"/><rect x="10.9" y="8.6" width="2.2" height="2.8" fill="#fff"/>`,
+  ru: () => yatay(['#fff', '#0039A6', '#D52B1E']),
+  uk: () => yatay(['#0057B7', '#FFD700']),
+  pl: () => yatay(['#fff', '#DC143C']),
+  ro: () => dikey(['#002B7F', '#FCD116', '#CE1126']),
+  bg: () => yatay(['#fff', '#00966E', '#D62612']),
+  el: () => { let s = ''; const h = 20 / 9; for (let i = 0; i < 9; i++) s += `<rect y="${i * h}" width="30" height="${h + 0.05}" fill="${i % 2 ? '#fff' : '#0D5EAF'}"/>`; return s + `<rect width="${5 * h}" height="${5 * h}" fill="#0D5EAF"/><rect y="${2 * h}" width="${5 * h}" height="${h}" fill="#fff"/><rect x="${2 * h}" width="${h}" height="${5 * h}" fill="#fff"/>`; },
+  sv: () => `<rect width="30" height="20" fill="#006AA7"/><rect y="8" width="30" height="4" fill="#FECC02"/><rect x="9.375" width="3.75" height="20" fill="#FECC02"/>`,
+};
+const bayrak = (k, sinif = 'bayrak') => `<svg class="${sinif}" viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true">${BAYRAK[k]()}</svg>`;
+
+// ============================================================ Ayarlar
+const VARSAYILAN = { hedef: 'ja', mod: 'basili', bekleme: 2.0, hiz: 1.0, olcek: 1.0, otoSes: true, tema: 'koyu', eposta: '' };
+let A = { ...VARSAYILAN };
+try { A = { ...VARSAYILAN, ...JSON.parse(localStorage.getItem('tercuman') || '{}') }; } catch (_) {}
+if (!DILLER[A.hedef] || A.hedef === 'tr') A.hedef = 'ja';
+function kaydet() { try { localStorage.setItem('tercuman', JSON.stringify(A)); } catch (_) {} }
+function temaUygula() {
+  document.documentElement.dataset.tema = A.tema;
+  document.documentElement.style.setProperty('--olcek', A.olcek);
+}
+
+// ============================================================ Durum
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const $ = id => document.getElementById(id);
+let durum = 'bos';          // bos | dinliyor | ceviriyor | okunuyor
+let aktif = null;           // dinlenen dil
+let konusan = null;         // son konuşan dil
+const metin = {};           // dil -> ekrandaki metin
+let tur = 0, islenenTur = -1;
+let rec = null, devam = false, basili = false, oto = false;
+let birikmis = '', parca = '', sonSes = 0, dinlemeBasi = 0, basmaZamani = 0, zamanlayici = null;
+
+const karsi = d => d === 'tr' ? A.hedef : 'tr';
+
+// ============================================================ Arayüz
+function yariCiz(el, dil) {
+  const d = DILLER[dil];
+  el.style.setProperty('--renk', dil === 'tr' ? 'var(--tr)' : 'var(--diger)');
+  el.innerHTML = `
+    <div class="filigran">${bayrak(dil)}</div>
+    <div class="baslik">
+      <button class="dil-sec" ${dil === 'tr' ? 'disabled' : 'data-dil-sec'}>
+        ${bayrak(dil)}
+        <div style="min-width:0"><div class="dil-ad">${d.ad}</div><div class="dil-alt">${d.alt}</div></div>
+        ${dil === 'tr' ? '' : '<svg class="ok" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg>'}
+      </button>
+      <div class="rozet"></div>
+    </div>
+    <div class="metin"><p></p></div>
+    <div class="alt">
+      <button class="tekrar" aria-label="Tekrar oku"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z"/></svg></button>
+      <div class="mik-alan"><div class="dalga"></div><div class="dalga d2"></div>
+        <button class="mik" aria-label="Mikrofon"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg></button>
+      </div>
+      <div class="bosluk"></div>
+    </div>`;
+  el.dataset.dil = dil;
+  const ds = el.querySelector('[data-dil-sec]');
+  if (ds) ds.onclick = () => { durdur(); dilleriAc(); };
+  el.querySelector('.tekrar').onclick = () => tekrarOku(dil);
+  // Mikrofon ve metin alanı: basılı tutma ya da dokunma
+  for (const hedefEl of [el.querySelector('.mik-alan'), el.querySelector('.metin')]) {
+    hedefEl.addEventListener('pointerdown', e => {
+      if (A.mod === 'basili') { e.preventDefault(); hedefEl.setPointerCapture?.(e.pointerId); basildi(dil); }
+    });
+    const birak = () => { if (A.mod === 'basili') birakildi(dil); };
+    hedefEl.addEventListener('pointerup', birak);
+    hedefEl.addEventListener('pointercancel', birak);
+    hedefEl.addEventListener('click', () => { if (A.mod !== 'basili' && hedefEl.classList.contains('mik-alan')) dinle(dil); });
+  }
+}
+
+function guncelle() {
+  for (const el of [$('yariUst'), $('yariAlt')]) {
+    const dil = el.dataset.dil, d = DILLER[dil];
+    const dinliyor = durum === 'dinliyor' && aktif === dil;
+    const okunuyor = durum === 'okunuyor' && konusan === karsi(dil);
+    const ceviriyor = durum === 'ceviriyor';
+    el.classList.toggle('dinliyor', dinliyor);
+    el.classList.toggle('okunuyor', okunuyor);
+    const rozet = el.querySelector('.rozet');
+    rozet.textContent = dinliyor ? d.dinliyor : ceviriyor ? d.ceviriyor : okunuyor ? d.okunuyor : d.hazir;
+    rozet.classList.toggle('aktif', dinliyor || ceviriyor || okunuyor);
+    rozet.style.setProperty('--rozet', dinliyor ? (dil === 'tr' ? 'var(--tr)' : 'var(--diger)') : (ceviriyor || okunuyor) ? 'var(--vurgu)' : 'var(--soluk)');
+    const m = (metin[dil] || '').trim(), p = el.querySelector('.metin p');
+    const orijinal = konusan === dil;
+    p.textContent = m || (A.mod === 'basili' ? d.basili : d.ipucu);
+    p.className = !m ? 'ipucu' : (m.length > 120 ? 'uzun ' : '') + (orijinal ? 'orijinal' : 'ceviri');
+    el.querySelector('.tekrar').classList.toggle('var', !!m && !orijinal);
+    const mt = el.querySelector('.metin'); mt.scrollTop = mt.scrollHeight;
+  }
+  $('modBasili').classList.toggle('acik', A.mod === 'basili');
+  $('modOto').classList.toggle('acik', A.mod === 'oto');
+}
+
+function ekraniKur() {
+  yariCiz($('yariUst'), A.hedef);
+  yariCiz($('yariAlt'), 'tr');
+  guncelle();
+}
+
+let bildirimZaman;
+function bildir(m) {
+  const b = $('bildirim'); b.textContent = m; b.classList.add('goster');
+  clearTimeout(bildirimZaman); bildirimZaman = setTimeout(() => b.classList.remove('goster'), 3800);
+}
+
+// ============================================================ Konuşma tanıma
+const birles = (a, b) => [a.trim(), b.trim()].filter(Boolean).join(' ');
+function yeniCumle(onceki, yeni) {
+  const a = onceki.toLowerCase(), b = yeni.toLowerCase();
+  if (a.startsWith(b) || b.startsWith(a)) return false;
+  const bas = s => s.includes(' ') ? s.split(/\s+/)[0] : s.slice(0, 2);
+  return bas(a) !== bas(b);
+}
+
+function parcaBaslat(t, dil) {
+  if (!SR) return;
+  const r = new SR();
+  rec = r;
+  r.lang = DILLER[dil].bcp;
+  r.interimResults = true;
+  r.continuous = true;
+  r.maxAlternatives = 1;
+  r.onresult = e => {
+    if (t !== tur) return;
+    let yeni = '';
+    for (let i = 0; i < e.results.length; i++) yeni += e.results[i][0].transcript + ' ';
+    yeni = yeni.replace(/\s+/g, ' ').trim();
+    if (yeni) {
+      if (!parca && birikmis.toLowerCase().endsWith(yeni.toLowerCase())) return;
+      if (parca && yeniCumle(parca, yeni)) birikmis = birles(birikmis, parca);
+      parca = yeni;
+    }
+    const b = birles(birikmis, parca);
+    if (b !== (metin[dil] || '')) sonSes = Date.now();
+    metin[dil] = b;
+    guncelle();
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      devam = false; basili = false; oto = false;
+      bildir('Mikrofon ya da konuşma tanıma izni yok. iPhone Ayarlar → Safari → Mikrofon ve Ayarlar → Genel → Klavye → Dikte açık olmalı.');
+    } else if (e.error === 'language-not-supported') {
+      devam = false;
+      bildir(`Bu telefon ${DILLER[dil].tr} konuşmayı tanımıyor.`);
+    }
+  };
+  r.onend = () => {
+    if (t !== tur || rec !== r) return;
+    if (devam) {
+      setTimeout(() => {
+        if (t !== tur || !devam) return;
+        birikmis = (metin[dil] || '').trim(); parca = '';
+        try { parcaBaslat(t, dil); } catch (_) {}
+      }, 120);
+    } else {
+      setTimeout(() => bitir(t, dil), 300);
+    }
+  };
+  r.start();
+}
+
+function hazirlik(dil) {
+  if (!SR) { bildir('Bu tarayıcı konuşma tanımayı desteklemiyor. iPhone\'da Safari ile açın.'); return false; }
+  if (durum === 'ceviriyor') return false;
+  sesKilidiAc();
+  return true;
+}
+
+function oturumBasla(dil) {
+  const t = ++tur;
+  durdurIc();
+  aktif = dil; konusan = dil; durum = 'dinliyor';
+  metin[dil] = ''; metin[karsi(dil)] = '';
+  birikmis = ''; parca = '';
+  dinlemeBasi = sonSes = Date.now();
+  devam = true;
+  guncelle();
+  try { parcaBaslat(t, dil); } catch (e) { durum = 'bos'; guncelle(); bildir('Mikrofon başlatılamadı: ' + e.message); }
+  return t;
+}
+
+// Basılı tutarak
+function basildi(dil) {
+  if (!hazirlik(dil)) return;
+  basili = true; oto = false; basmaZamani = Date.now();
+  oturumBasla(dil);
+}
+function birakildi(dil) {
+  if (!basili) return;
+  basili = false; devam = false;
+  const t = tur, kisa = Date.now() - basmaZamani < 400;
+  try { rec && rec.stop(); } catch (_) {}
+  setTimeout(() => {
+    if (t !== tur) return;
+    if (kisa && !(metin[dil] || '').trim()) bildir(DILLER[dil].basili);
+    bitir(t, dil);
+  }, 800);
+}
+
+// Dokunarak (otomatik)
+function dinle(dil) {
+  if (!hazirlik(dil)) return;
+  if (durum === 'dinliyor' && aktif === dil) { otoBitir(tur, dil); return; }
+  oto = true; basili = false;
+  const t = oturumBasla(dil);
+  zamanlayici = setInterval(() => sessizlikKontrol(t, dil), 250);
+}
+function sessizlikKontrol(t, dil) {
+  if (t !== tur || !oto) { clearInterval(zamanlayici); return; }
+  const simdi = Date.now();
+  if (!(metin[dil] || '').trim()) { if (simdi - dinlemeBasi > 12000) otoBitir(t, dil); return; }
+  if (simdi - sonSes >= A.bekleme * 1000) otoBitir(t, dil);
+}
+function otoBitir(t, dil) {
+  if (!oto || t !== tur) return;
+  oto = false; devam = false; clearInterval(zamanlayici);
+  try { rec && rec.stop(); } catch (_) {}
+  setTimeout(() => bitir(t, dil), 600);
+}
+
+function durdurIc() {
+  devam = false; clearInterval(zamanlayici);
+  if (rec) { const r = rec; rec = null; try { r.abort(); } catch (_) {} }
+  try { speechSynthesis.cancel(); } catch (_) {}
+}
+function durdur() {
+  tur++; basili = false; oto = false;
+  durdurIc();
+  durum = 'bos'; guncelle();
+}
+
+// ============================================================ Çeviri
+const varliklar = document.createElement('textarea');
+function coz(s) { varliklar.innerHTML = s; return varliklar.value; }
+
+function parcala(m) {
+  const cumleler = m.match(/[^.!?。！？]+[.!?。！？]*\s*/g) || [m];
+  const out = []; let c = '';
+  for (const s of cumleler) {
+    if ((c + s).length > 450) { if (c) out.push(c); c = s; while (c.length > 450) { out.push(c.slice(0, 450)); c = c.slice(450); } }
+    else c += s;
+  }
+  if (c.trim()) out.push(c);
+  return out;
+}
+
+async function cevir(m, kaynak, hedef) {
+  const sonuc = [];
+  for (const p of parcala(m)) {
+    const u = new URL('https://api.mymemory.translated.net/get');
+    u.searchParams.set('q', p.trim());
+    u.searchParams.set('langpair', DILLER[kaynak].mm + '|' + DILLER[hedef].mm);
+    if (A.eposta && A.eposta.includes('@')) u.searchParams.set('de', A.eposta.trim());
+    const r = await fetch(u);
+    const j = await r.json().catch(() => ({}));
+    const t = j?.responseData?.translatedText || '';
+    if (r.status === 429 || /MYMEMORY WARNING|USED ALL AVAILABLE/i.test(t) || j.quotaFinished) throw new Error('KOTA');
+    if (!r.ok || (j.responseStatus && j.responseStatus != 200) || !t) throw new Error(j.responseDetails || ('HTTP ' + r.status));
+    sonuc.push(coz(t));
+  }
+  return sonuc.join(' ');
+}
+
+async function bitir(t, dil) {
+  if (t !== tur || t === islenenTur) return;
+  islenenTur = t;
+  const m = (metin[dil] || '').trim();
+  if (!m) { durum = 'bos'; guncelle(); return; }
+  durum = 'ceviriyor'; guncelle();
+  const hedef = karsi(dil);
+  try {
+    const c = await cevir(m, dil, hedef);
+    if (t !== tur) return;
+    metin[hedef] = c;
+    durum = A.otoSes ? 'okunuyor' : 'bos'; guncelle();
+    if (A.otoSes) await konus(hedef, c);
+  } catch (e) {
+    if (t !== tur) return;
+    bildir(e.message === 'KOTA'
+      ? 'Bugünkü ücretsiz çeviri kotası doldu. Ayarlar\'dan e-posta ekleyin (10 kat artar) ya da yarın tekrar deneyin.'
+      : 'Çeviri yapılamadı. İnternet bağlantısını kontrol edin.');
+  }
+  if (t !== tur) return;
+  durum = 'bos'; guncelle();
+  if (A.mod === 'oto') setTimeout(() => { if (t === tur && durum === 'bos') dinle(hedef); }, 350);
+}
+
+// ============================================================ Seslendirme
+let sesler = [];
+function sesleriYukle() { try { sesler = speechSynthesis.getVoices(); } catch (_) {} }
+if ('speechSynthesis' in window) { sesleriYukle(); speechSynthesis.onvoiceschanged = sesleriYukle; }
+let kilitAcik = false;
+function sesKilidiAc() {
+  if (kilitAcik || !('speechSynthesis' in window)) return;
+  kilitAcik = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (_) {}
+}
+function sesSec(bcp) {
+  const dil = bcp.split('-')[0].toLowerCase();
+  const uygun = sesler.filter(v => v.lang && v.lang.toLowerCase().replace('_', '-').startsWith(dil));
+  const tam = uygun.filter(v => v.lang.toLowerCase().replace('_', '-') === bcp.toLowerCase());
+  const liste = tam.length ? tam : uygun;
+  return liste.find(v => /premium|enhanced|geliştirilmiş/i.test(v.name)) || liste[0] || null;
+}
+function konus(dil, m) {
+  return new Promise(res => {
+    if (!('speechSynthesis' in window)) return res();
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(m);
+      u.lang = DILLER[dil].bcp;
+      const v = sesSec(u.lang); if (v) u.voice = v;
+      u.rate = A.hiz;
+      let bitti = false; const son = () => { if (!bitti) { bitti = true; res(); } };
+      u.onend = son; u.onerror = son;
+      setTimeout(son, 1500 + m.length * 180); // güvenlik
+      speechSynthesis.speak(u);
+    } catch (_) { res(); }
+  });
+}
+async function tekrarOku(dil) {
+  const m = metin[dil]; if (!m || durum === 'ceviriyor') return;
+  const t = ++tur; durdurIc(); durum = 'okunuyor'; guncelle();
+  await konus(dil, m);
+  if (t === tur) { durum = 'bos'; guncelle(); }
+}
+
+// ============================================================ Pencereler
+function pencereAc(id) { $('perde').classList.add('acik'); $(id).classList.add('acik'); }
+function pencereKapat() { $('perde').classList.remove('acik'); document.querySelectorAll('.sayfa').forEach(s => s.classList.remove('acik')); }
+$('perde').onclick = pencereKapat;
+
+function dilleriAc() {
+  const s = $('sayfaDiller');
+  s.innerHTML = `<div class="tutamac"></div><h2>Karşı tarafın dili</h2>
+    <p style="margin:2px 4px 14px;color:var(--soluk);font-size:13px">Türkçe her zaman alttadır. Üstteki dil:</p>
+    <div class="bolum dil-liste">${HEDEFLER.map(k => `
+      <button class="satir ${k === A.hedef ? 'secili' : ''}" data-k="${k}">${bayrak(k)}
+        <div class="ana"><div class="b">${DILLER[k].tr}</div><div class="a">${DILLER[k].ad}</div></div>
+        ${k === A.hedef ? '<span class="tik">✓</span>' : ''}</button>`).join('')}</div>`;
+  s.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    A.hedef = b.dataset.k; kaydet(); durdur();
+    for (const k in metin) delete metin[k]; konusan = null;
+    ekraniKur(); pencereKapat(); ayarlariCiz();
+  });
+  pencereAc('sayfaDiller');
+}
+
+const hizEtiket = v => v < 0.85 ? 'Yavaş' : v > 1.15 ? 'Hızlı' : 'Normal';
+function ayarlariCiz() {
+  const s = $('sayfaAyarlar');
+  const anahtar = (id, acik) => `<span class="anahtar ${acik ? 'acik' : ''}" id="${id}"></span>`;
+  s.innerHTML = `<div class="tutamac"></div><h2>Ayarlar</h2>
+  <div class="bolum-baslik">Dil</div>
+  <div class="bolum"><button class="satir" id="aDil">${bayrak(A.hedef)}
+    <div class="ana"><div class="b">Karşı tarafın dili</div><div class="a">${DILLER[A.hedef].tr} · ${DILLER[A.hedef].ad}</div></div>›</button></div>
+
+  <div class="bolum-baslik">Konuşma</div>
+  <div class="bolum">
+    <div class="satir"><div class="ana"><div class="b">Bekleme süresi</div>
+      <div class="a">Otomatik modda, susunca çevirmeden önce beklenen süre. Nefes alırken erken çeviriyorsa artırın.</div>
+      <input type="range" id="aBekleme" min="1" max="4" step="0.5" value="${A.bekleme}"></div>
+      <span class="deger" id="aBeklemeD">${A.bekleme.toFixed(1).replace('.', ',')} sn</span></div>
+  </div>
+
+  <div class="bolum-baslik">Ses</div>
+  <div class="bolum">
+    <button class="satir" id="aOtoSes"><div class="ana"><div class="b">Otomatik seslendirme</div><div class="a">Kapalıyken çeviri sadece ekrana yazılır</div></div>${anahtar('aOtoSesA', A.otoSes)}</button>
+    <div class="satir"><div class="ana"><div class="b">Konuşma hızı</div>
+      <input type="range" id="aHiz" min="0.6" max="1.4" step="0.1" value="${A.hiz}"></div><span class="deger" id="aHizD">${hizEtiket(A.hiz)}</span></div>
+  </div>
+
+  <div class="bolum-baslik">Görünüm</div>
+  <div class="bolum">
+    <div class="satir"><div class="ana"><div class="b">Tema</div>
+      <div class="secim">${[['koyu', 'Koyu'], ['acik', 'Açık'], ['sistem', 'Telefon']].map(([k, a]) => `<button data-tema="${k}" class="${A.tema === k ? 'acik' : ''}">${a}</button>`).join('')}</div></div></div>
+    <div class="satir"><div class="ana"><div class="b">Yazı boyutu</div>
+      <input type="range" id="aOlcek" min="0.8" max="1.6" step="0.1" value="${A.olcek}"></div><span class="deger" id="aOlcekD">%${Math.round(A.olcek * 100)}</span></div>
+  </div>
+
+  <div class="bolum-baslik">Çeviri kotası</div>
+  <div class="bolum"><div class="satir"><div class="ana"><div class="b">E-posta (isteğe bağlı)</div>
+    <div class="a">Ücretsiz çeviri servisi günde yaklaşık 5.000 karakter verir. Kendi e-postanızı yazarsanız 50.000'e çıkar. Kayıt ya da doğrulama gerekmez.</div>
+    <input type="email" id="aEposta" placeholder="ornek@eposta.com" value="${A.eposta.replace(/"/g, '')}" autocomplete="email" inputmode="email"></div></div></div>
+
+  <div class="bolum-baslik">Hakkında</div>
+  <div class="bolum hakkinda">
+    <div class="logo">${bayrak('tr')}<span style="color:var(--vurgu);font-size:22px">⇄</span>${bayrak(A.hedef)}</div>
+    <div style="font-size:24px;font-weight:800;margin-top:14px">Tercüman</div>
+    <small>Türkçe ⇄ ${DILLER[A.hedef].ad} · Web sürümü 1.0</small>
+    <div style="height:1px;background:var(--cizgi);margin:20px 0"></div>
+    <small>Bu program</small>
+    <div class="ad">Emre Şişman</div>
+    <small>tarafından yazılmıştır.</small>
+    <p style="color:var(--soluk);font-size:12.5px;line-height:1.45;margin:18px 0 0">Konuşma tanıma ve seslendirme için telefonun kendi özelliklerini, çeviri için ücretsiz MyMemory servisini kullanır. Reklam yoktur.</p>
+    <p style="color:var(--soluk);font-size:12px;margin:14px 0 0">© ${new Date().getFullYear()} Emre Şişman</p>
+  </div>
+  <div style="text-align:center;margin-top:16px"><button id="aKapat" style="color:var(--vurgu);font-weight:700;padding:10px 20px">Kapat</button></div>`;
+
+  $('aDil').onclick = () => { pencereKapat(); setTimeout(dilleriAc, 150); };
+  $('aBekleme').oninput = e => { A.bekleme = +e.target.value; $('aBeklemeD').textContent = A.bekleme.toFixed(1).replace('.', ',') + ' sn'; kaydet(); };
+  $('aOtoSes').onclick = () => { A.otoSes = !A.otoSes; kaydet(); $('aOtoSesA').classList.toggle('acik', A.otoSes); };
+  $('aHiz').oninput = e => { A.hiz = +e.target.value; $('aHizD').textContent = hizEtiket(A.hiz); kaydet(); };
+  $('aHiz').onchange = () => { sesKilidiAc(); konus('tr', 'Bu hızda konuşacağım.'); };
+  s.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { A.tema = b.dataset.tema; kaydet(); temaUygula(); ayarlariCiz(); });
+  $('aOlcek').oninput = e => { A.olcek = +e.target.value; $('aOlcekD').textContent = '%' + Math.round(A.olcek * 100); kaydet(); temaUygula(); };
+  $('aEposta').onchange = e => { A.eposta = e.target.value.trim(); kaydet(); };
+  $('aKapat').onclick = pencereKapat;
+}
+
+// ============================================================ Başlangıç
+$('modBasili').onclick = () => { A.mod = 'basili'; kaydet(); durdur(); };
+$('modOto').onclick = () => { A.mod = A.mod === 'oto' ? 'dokun' : 'oto'; kaydet(); durdur(); };
+$('durdur').onclick = durdur;
+$('ayarlarAc').onclick = () => { durdur(); ayarlariCiz(); pencereAc('sayfaAyarlar'); };
+
+temaUygula();
+$('girisLogo').innerHTML = bayrak('tr') + '<span style="color:var(--vurgu);font-size:26px">⇄</span>' + bayrak(A.hedef);
+$('girisAlt').textContent = 'Türkçe ⇄ ' + DILLER[A.hedef].ad;
+if (!SR) $('girisNot').innerHTML = 'Bu tarayıcı konuşma tanımayı desteklemiyor.<br>iPhone\'da <b>Safari</b> ile açın.';
+$('basla').onclick = async () => {
+  sesKilidiAc();
+  // Mikrofon iznini baştan iste (Safari bir kere sorar)
+  try {
+    if (navigator.mediaDevices?.getUserMedia) {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      s.getTracks().forEach(t => t.stop());
+    }
+  } catch (_) { bildir('Mikrofon izni verilmedi. Safari ayarlarından izin verin.'); }
+  $('giris').style.display = 'none';
+};
+ekraniKur();
+document.addEventListener('visibilitychange', () => { if (document.hidden) durdur(); });
+</script>
+</body>
+</html>
